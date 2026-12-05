@@ -31,8 +31,8 @@ Each step includes implementation, focused unit tests for logic, build verificat
 
 **Implementation checklist:**
 - [x] 1. Add Start button pin definition, input handling, and startup screen
-- [ ] 2. Implement random color assignment at startup
-- [ ] 3. Add board orientation flip based on player color
+- [x] 2. Implement random color assignment at startup
+- [x] 3. Add board orientation flip based on player color
 - [ ] 4. Implement checkmate and stalemate detection
 - [ ] 5. Add game-over result display
 - [ ] 6. Integrate Start button for new game
