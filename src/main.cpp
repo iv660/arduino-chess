@@ -45,6 +45,18 @@ void setup() {
   // Initialize input hardware
   initInput();
   
+  // Show startup screen
+  drawStartupScreen();
+  Serial.println(F("Startup screen displayed"));
+  Serial.println(F("Waiting for Start button..."));
+  
+  // Wait for Start button press
+  while (!isStartButtonNewlyPressed()) {
+    delay(10);  // Small delay to reduce CPU usage
+  }
+  
+  Serial.println(F("Start button pressed!"));
+  
   // Initialize game state
   initGameState(&gameState);
   

@@ -11,6 +11,9 @@
 // Initialize ST7735 display hardware
 void initDisplay();
 
+// Draw startup screen with title and prompt
+void drawStartupScreen();
+
 // Draw the 8×8 chess board grid with alternating colors
 void drawBoard(const GameState* state);
 

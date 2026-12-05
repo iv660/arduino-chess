@@ -24,6 +24,9 @@ bool isJoystickButtonPressed();
 // Check if joystick button is newly pressed (debounced)
 bool isButtonNewlyPressed();
 
+// Check if Start button is newly pressed (debounced)
+bool isStartButtonNewlyPressed();
+
 // Update cursor position based on joystick input
 void updateCursor(GameState* state);
 

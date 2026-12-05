@@ -10,6 +10,7 @@
 constexpr uint8_t JOYSTICK_X_PIN = A0;
 constexpr uint8_t JOYSTICK_Y_PIN = A1;
 constexpr uint8_t JOYSTICK_BTN_PIN = 2;
+constexpr uint8_t START_BTN_PIN = 4;
 
 // Joystick calibration and thresholds
 constexpr int16_t JOYSTICK_CENTER = 512;
@@ -30,11 +31,16 @@ static unsigned long deflectionStartTime = 0;
 // This prevents false triggers until joystick returns to neutral
 static bool joystickActive = false;
 
-// Button debouncing state
+// Button debouncing state (joystick button)
 static bool lastButtonState = HIGH;      // Last stable state (after debounce)
 static bool lastButtonReading = HIGH;    // Last raw reading
 static unsigned long lastDebounceTime = 0;
 constexpr unsigned long DEBOUNCE_DELAY_MS = 50;
+
+// Start button debouncing state
+static bool lastStartButtonState = HIGH;
+static bool lastStartButtonReading = HIGH;
+static unsigned long lastStartDebounceTime = 0;
 
 /**
  * Find the index of current cursor position in legal moves array
@@ -56,6 +62,8 @@ static uint8_t findCurrentLegalMoveIndex(const GameState* state) {
 void initInput() {
   // Set joystick button pin to INPUT_PULLUP (active LOW)
   pinMode(JOYSTICK_BTN_PIN, INPUT_PULLUP);
+  // Set Start button pin to INPUT_PULLUP (active LOW)
+  pinMode(START_BTN_PIN, INPUT_PULLUP);
 }
 
 int16_t readJoystickX() {
@@ -85,6 +93,31 @@ bool isButtonNewlyPressed() {
     // If stable reading differs from last stable state
     if (currentReading != lastButtonState) {
       lastButtonState = currentReading;
+      // Return true only on falling edge (HIGH -> LOW, button pressed)
+      if (currentReading == LOW) {
+        return true;
+      }
+    }
+  }
+  
+  return false;
+}
+
+bool isStartButtonNewlyPressed() {
+  bool currentReading = digitalRead(START_BTN_PIN);
+  unsigned long now = millis();
+  
+  // Detect state change in raw reading
+  if (currentReading != lastStartButtonReading) {
+    lastStartDebounceTime = now;
+    lastStartButtonReading = currentReading;
+  }
+  
+  // Check if debounce period has passed
+  if ((now - lastStartDebounceTime) > DEBOUNCE_DELAY_MS) {
+    // If stable reading differs from last stable state
+    if (currentReading != lastStartButtonState) {
+      lastStartButtonState = currentReading;
       // Return true only on falling edge (HIGH -> LOW, button pressed)
       if (currentReading == LOW) {
         return true;

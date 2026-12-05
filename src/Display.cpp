@@ -202,6 +202,29 @@ void initDisplay() {
   Serial.println(F("Display OK"));
 }
 
+void drawStartupScreen() {
+  // Clear screen
+  tft.fillScreen(ST77XX_BLACK);
+  
+  // Draw "Chess" title - large, centered
+  tft.setTextSize(3);
+  tft.setTextColor(ST77XX_WHITE);
+  // Center text: screen width 160 (landscape), text "Chess" is 5 chars * 6px/char * 3 scale = 90px
+  int16_t titleX = (160 - 90) / 2;
+  int16_t titleY = 40;
+  tft.setCursor(titleX, titleY);
+  tft.print(F("Chess"));
+  
+  // Draw "Press Start" prompt - smaller, centered below
+  tft.setTextSize(1);
+  tft.setTextColor(ST77XX_CYAN);
+  // Center text: "Press Start" is 11 chars * 6px/char = 66px
+  int16_t promptX = (160 - 66) / 2;
+  int16_t promptY = 90;
+  tft.setCursor(promptX, promptY);
+  tft.print(F("Press Start"));
+}
+
 /**
  * Check if a square is a legal destination for the selected piece
  */
