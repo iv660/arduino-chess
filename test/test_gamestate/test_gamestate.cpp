@@ -316,7 +316,34 @@ void test_rook_execution_clears_matching_castling_right(void) {
                             (CASTLING_WHITE_KINGSIDE | CASTLING_WHITE_QUEENSIDE));
 }
 
-// Test 18: Constants validation
+// Test 18: Computer move avoids the recursive best-move search on the reported position
+void test_computer_move_after_b3(void) {
+    // Original reported position: 1.e4 c5 2.Nf3 d5 3.Nc3 Be6 4.O-O Nf6 5.Bd3 Nc6 6.b3
+    mcumax_set_fen_position("r2qkb1r/pp2pppp/2n1bn2/2pp4/4P3/1PNB1N2/P1PP1PPP/RNBQ1RK1 b kq - 0 6");
+    syncBoardFromEngine(&testState);
+    testState.currentPlayer = 1;
+    testState.castlingRights = CASTLING_BLACK_KINGSIDE | CASTLING_BLACK_QUEENSIDE;
+    testState.enPassantTarget = NO_EN_PASSANT;
+
+    TEST_ASSERT_TRUE(executeComputerMove(&testState));
+    TEST_ASSERT_EQUAL_UINT8(0, testState.currentPlayer);
+    TEST_ASSERT_EQUAL_UINT8(MCUMAX_ENGINE_WHITE_SIDE, mcumax_get_current_side());
+    TEST_ASSERT_FALSE(isPieceSelected(&testState));
+    
+    // Alternate move order: 1.e4 c5 2.Nf3 d5 3.Nc3 Nf6 4.Bd3 Be6 5.O-O Nc6 6.b3
+    mcumax_set_fen_position("r2qkb1r/pp2pppp/2n1b3/2pp1n2/4P3/1PNB1N2/P1PP1PPP/RNBQ1RK1 b kq - 0 6");
+    syncBoardFromEngine(&testState);
+    testState.currentPlayer = 1;
+    testState.castlingRights = CASTLING_BLACK_KINGSIDE | CASTLING_BLACK_QUEENSIDE;
+    testState.enPassantTarget = NO_EN_PASSANT;
+
+    TEST_ASSERT_TRUE(executeComputerMove(&testState));
+    TEST_ASSERT_EQUAL_UINT8(0, testState.currentPlayer);
+    TEST_ASSERT_EQUAL_UINT8(MCUMAX_ENGINE_WHITE_SIDE, mcumax_get_current_side());
+    TEST_ASSERT_FALSE(isPieceSelected(&testState));
+}
+
+// Test 19: Constants validation
 void test_constants(void) {
     TEST_ASSERT_EQUAL_UINT8(0, EMPTY_SQUARE);
     TEST_ASSERT_EQUAL_UINT8(255, NO_SELECTION);
@@ -344,6 +371,7 @@ int main(int argc, char **argv) {
     RUN_TEST(test_castling_candidate_rules);
     RUN_TEST(test_castling_execution_clears_rights);
     RUN_TEST(test_rook_execution_clears_matching_castling_right);
+    RUN_TEST(test_computer_move_after_b3);
     RUN_TEST(test_constants);
     
     return UNITY_END();

@@ -81,5 +81,6 @@ const char* getResultString(GameResult result);
 void selectPieceAt(GameState* state, uint8_t row, uint8_t col);
 void clearSelection(GameState* state);
 bool executeMove(GameState* state, uint8_t fromRow, uint8_t fromCol, uint8_t toRow, uint8_t toCol);
+bool executeComputerMove(GameState* state);
 
 #endif // GAMESTATE_H

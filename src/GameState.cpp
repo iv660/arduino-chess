@@ -498,6 +498,83 @@ bool executeMove(GameState* state, uint8_t fromRow, uint8_t fromCol, uint8_t toR
     
     return true;
   }
-  
+
   return false;
 }
+
+// Simple material values for move evaluation
+static const int16_t PIECE_VALUES[] = {
+  0,   // EMPTY
+  10,  // PAWN_UPSTREAM
+  10,  // PAWN_DOWNSTREAM  
+  30,  // KNIGHT
+  200, // KING (should never be captured)
+  30,  // BISHOP
+  50,  // ROOK
+  90   // QUEEN
+};
+
+// Evaluate a move based on simple heuristics (no recursion)
+static int16_t evaluateMove(mcumax_move move) {
+  int16_t score = 0;
+  
+  // Get captured piece value (most important factor)
+  mcumax_piece captured = mcumax_get_piece(move.to);
+  if (captured != MCUMAX_EMPTY) {
+    score += PIECE_VALUES[captured & 0x07] * 10; // Captures are very valuable
+  }
+  
+  // Small bonus for center control (files D-E, ranks 4-5)
+  uint8_t toFile = move.to & 0x0F;
+  uint8_t toRank = (move.to >> 4) & 0x0F;
+  if ((toFile == 3 || toFile == 4) && (toRank == 3 || toRank == 4)) {
+    score += 5;
+  }
+  
+  // Small bonus for forward progress (rank improvement)
+  uint8_t fromRank = (move.from >> 4) & 0x0F;
+  mcumax_piece moving = mcumax_get_piece(move.from);
+  if ((moving & 0x07) == MCUMAX_PAWN_UPSTREAM || (moving & 0x07) == MCUMAX_PAWN_DOWNSTREAM) {
+    score += (toRank > fromRank) ? 2 : -2;
+  }
+  
+  return score;
+}
+
+bool executeComputerMove(GameState* state) {
+  if (!state) return false;
+
+  // Get all legal moves without recursion
+  const uint8_t MAX_MOVES = 80;
+  mcumax_move moves[MAX_MOVES];
+  uint32_t moveCount = mcumax_search_valid_moves(moves, MAX_MOVES);
+  
+  if (moveCount == 0) {
+    return false; // No legal moves (checkmate or stalemate)
+  }
+  
+  // Find best move using simple evaluation (no search tree)
+  mcumax_move bestMove = moves[0];
+  int16_t bestScore = evaluateMove(moves[0]);
+  
+  for (uint32_t i = 1; i < moveCount; i++) {
+    int16_t score = evaluateMove(moves[i]);
+    if (score > bestScore) {
+      bestScore = score;
+      bestMove = moves[i];
+    }
+  }
+  
+  // Execute the best move found
+  if (!mcumax_play_move(bestMove)) {
+    return false;
+  }
+
+  // Sync board, switch player, and clear selection
+  syncBoardFromEngine(state);
+  state->currentPlayer = (state->currentPlayer == 0) ? 1 : 0;
+  clearSelection(state);
+  
+  return true;
+}
+
