@@ -22,7 +22,8 @@ void executeComputerTurn(GameState* state) {
   drawThinkingIndicator();
 
   if (!executeComputerMove(state)) {
-    state->phase = GAME_OVER;
+    // Computer has no moves - game over
+    // Result is already set by detectGameResult() in executeComputerMove()
     return;
   }
 
@@ -84,6 +85,35 @@ void setup() {
 }
 
 void loop() {
+  // If game is over, wait for Start button to begin new game
+  if (gameState.phase == GAME_OVER) {
+    drawGameResult(&gameState);
+    
+    if (isStartButtonNewlyPressed()) {
+      // Reset game state (reassigns random color)
+      resetGameState(&gameState);
+      
+      // Redraw board and turn indicator
+      drawBoard(&gameState);
+      drawTurnIndicator(&gameState);
+      
+      // If player is black, computer moves first
+      if (gameState.playerColor == 1) {
+        executeComputerTurn(&gameState);
+        drawBoard(&gameState);
+        drawTurnIndicator(&gameState);
+        
+        // Check if game ended immediately (unlikely but possible)
+        if (gameState.phase == GAME_OVER) {
+          drawGameResult(&gameState);
+        }
+      }
+    }
+    
+    delay(10);  // Small delay to reduce CPU usage
+    return;
+  }
+  
   // Store previous cursor position
   uint8_t oldRow = gameState.cursorRow;
   uint8_t oldCol = gameState.cursorCol;
@@ -113,6 +143,12 @@ void loop() {
           // Move successful - redraw entire board and update turn indicator
           drawBoard(&gameState);
           drawTurnIndicator(&gameState);
+          
+          // Check if game is over after player move
+          if (gameState.phase == GAME_OVER) {
+            drawGameResult(&gameState);
+            return;
+          }
 
           // Check if it's the computer's turn (computer plays opposite color)
           if (gameState.currentPlayer != gameState.playerColor) {
@@ -120,6 +156,12 @@ void loop() {
             // Redraw board and turn indicator after computer move
             drawBoard(&gameState);
             drawTurnIndicator(&gameState);
+            
+            // Check if game is over after computer move
+            if (gameState.phase == GAME_OVER) {
+              drawGameResult(&gameState);
+              return;
+            }
           }
         }
       }

@@ -368,3 +368,35 @@ void drawThinkingIndicator() {
   tft.setCursor(x, y);
   tft.print(F("Thinking..."));
 }
+
+void drawGameResult(const GameState* state) {
+  if (!state) return;
+  
+  // Clear area above board (centered message area)
+  int16_t y = 2;
+  tft.fillRect(0, y, 160, 12, ST77XX_BLACK);
+  
+  // Set text parameters
+  tft.setTextSize(1);
+  tft.setTextColor(ST77XX_YELLOW);
+  
+  // Display result message based on result
+  int16_t x = 40;  // Centered for typical message length
+  tft.setCursor(x, y + 2);
+  
+  switch (state->result) {
+    case WHITE_WINS:
+      tft.print(F("White wins!"));
+      break;
+    case BLACK_WINS:
+      tft.print(F("Black wins!"));
+      break;
+    case DRAW:
+      x = 50;  // Shorter message, adjust centering
+      tft.setCursor(x, y + 2);
+      tft.print(F("Draw"));
+      break;
+    default:
+      break;
+  }
+}

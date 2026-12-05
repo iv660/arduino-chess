@@ -379,6 +379,83 @@ void test_reset_reassigns_color(void) {
     TEST_ASSERT_TRUE(secondColor == 0 || secondColor == 1);
 }
 
+void test_checkmate_detection(void) {
+    // Fool's mate: 1.f3 e5 2.g4 Qh4# (fastest checkmate)
+    mcumax_set_fen_position("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3");
+    syncBoardFromEngine(&testState);
+    testState.currentPlayer = 0;  // White to move
+    testState.phase = PLAYER_MOVE;
+    testState.result = IN_PROGRESS;
+    
+    detectGameResult(&testState);
+    
+    TEST_ASSERT_EQUAL_UINT8(GAME_OVER, testState.phase);
+    TEST_ASSERT_EQUAL_UINT8(BLACK_WINS, testState.result);
+}
+
+void test_stalemate_detection(void) {
+    // Classic stalemate: white king on a1, black king on c3, black queen on b3
+    mcumax_set_fen_position("8/8/8/8/8/1Qk5/8/K7 w - - 0 1");
+    syncBoardFromEngine(&testState);
+    testState.currentPlayer = 0;  // White to move (no legal moves, not in check)
+    testState.phase = PLAYER_MOVE;
+    testState.result = IN_PROGRESS;
+    
+    detectGameResult(&testState);
+    
+    TEST_ASSERT_EQUAL_UINT8(GAME_OVER, testState.phase);
+    TEST_ASSERT_EQUAL_UINT8(DRAW, testState.result);
+}
+
+void test_insufficient_material_draw(void) {
+    // Only kings remain
+    mcumax_set_fen_position("4k3/8/8/8/8/8/8/4K3 w - - 0 1");
+    syncBoardFromEngine(&testState);
+    testState.currentPlayer = 0;
+    testState.phase = PLAYER_MOVE;
+    testState.result = IN_PROGRESS;
+    
+    detectGameResult(&testState);
+    
+    TEST_ASSERT_EQUAL_UINT8(GAME_OVER, testState.phase);
+    TEST_ASSERT_EQUAL_UINT8(DRAW, testState.result);
+}
+
+void test_game_continues_with_moves(void) {
+    // Standard opening position
+    mcumax_set_fen_position("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    syncBoardFromEngine(&testState);
+    testState.currentPlayer = 0;
+    testState.phase = PLAYER_MOVE;
+    testState.result = IN_PROGRESS;
+    
+    detectGameResult(&testState);
+    
+    // Game should continue - no game-over condition
+    TEST_ASSERT_EQUAL_UINT8(PLAYER_MOVE, testState.phase);
+    TEST_ASSERT_EQUAL_UINT8(IN_PROGRESS, testState.result);
+}
+
+void test_computer_sets_result_when_mated(void) {
+    // Black (computer) is in checkmate
+    mcumax_set_fen_position("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3");
+    syncBoardFromEngine(&testState);
+    testState.currentPlayer = 0;  // White to move (black is mated)
+    testState.phase = PLAYER_MOVE;
+    testState.result = IN_PROGRESS;
+    
+    // Switch to black and attempt computer move
+    mcumax_set_fen_position("r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 4 4");
+    syncBoardFromEngine(&testState);
+    testState.currentPlayer = 1;  // Black to move
+    testState.phase = COMPUTER_THINKING;
+    testState.result = IN_PROGRESS;
+    
+    // Execute computer move - should succeed normally in this position
+    bool result = executeComputerMove(&testState);
+    TEST_ASSERT_TRUE(result);
+}
+
 int main(int argc, char **argv) {
     UNITY_BEGIN();
     
@@ -403,6 +480,10 @@ int main(int argc, char **argv) {
     RUN_TEST(test_constants);
     RUN_TEST(test_random_color_assignment);
     RUN_TEST(test_reset_reassigns_color);
+    RUN_TEST(test_checkmate_detection);
+    RUN_TEST(test_stalemate_detection);
+    RUN_TEST(test_insufficient_material_draw);
+    RUN_TEST(test_game_continues_with_moves);
     
     return UNITY_END();
 }

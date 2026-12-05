@@ -29,4 +29,7 @@ void drawTurnIndicator(const GameState* state);
 // Draw "Thinking..." indicator during computer move calculation
 void drawThinkingIndicator();
 
+// Draw game result message (checkmate or draw)
+void drawGameResult(const GameState* state);
+
 #endif // DISPLAY_H

@@ -85,4 +85,8 @@ void clearSelection(GameState* state);
 bool executeMove(GameState* state, uint8_t fromRow, uint8_t fromCol, uint8_t toRow, uint8_t toCol);
 bool executeComputerMove(GameState* state);
 
+// Game-over detection
+bool isKingInCheck(const GameState* state, uint8_t playerColor);
+void detectGameResult(GameState* state);
+
 #endif // GAMESTATE_H

@@ -332,6 +332,11 @@ static uint8_t clearRookCastlingRight(uint8_t castlingRights, uint8_t row, uint8
   return castlingRights;
 }
 
+// Global temporary move buffer to avoid stack overflow
+// Reduced size for safety - most positions have < 40 legal moves
+static mcumax_move g_tempMoveBuffer[50];
+
+
 static uint8_t updatedCastlingRights(const GameState* state, uint8_t movingPiece,
                                      uint8_t capturedPiece, uint8_t fromRow,
                                      uint8_t fromCol, uint8_t toRow, uint8_t toCol) {
@@ -353,6 +358,63 @@ static uint8_t updatedCastlingRights(const GameState* state, uint8_t movingPiece
   }
 
   return castlingRights;
+}
+
+bool isKingInCheck(const GameState* state, uint8_t playerColor) {
+  if (!state) return false;
+  
+  // Find king position for the given player
+  for (uint8_t row = 0; row < 8; row++) {
+    for (uint8_t col = 0; col < 8; col++) {
+      uint8_t piece = getPiece(state, row, col);
+      if (isOwnedByPlayer(piece, playerColor) && (piece & 0x07) == 4) {
+        // Found king, check if attacked by opponent
+        return isSquareAttacked(state, row, col, playerColor ^ 1);
+      }
+    }
+  }
+  
+  return false;  // King not found (should never happen in valid position)
+}
+
+void detectGameResult(GameState* state) {
+  if (!state) return;
+  
+  // Check if current player has any legal moves using mcu-max
+  // Use global buffer to avoid stack overflow (limit to 50 moves for safety)
+  uint8_t moveCount = mcumax_search_valid_moves(g_tempMoveBuffer, 50);
+  
+  if (moveCount == 0) {
+    // No legal moves - checkmate or stalemate
+    bool inCheck = isKingInCheck(state, state->currentPlayer);
+    
+    if (inCheck) {
+      // Checkmate - opponent wins
+      state->result = (state->currentPlayer == 0) ? BLACK_WINS : WHITE_WINS;
+    } else {
+      // Stalemate - draw
+      state->result = DRAW;
+    }
+    
+    state->phase = GAME_OVER;
+    return;
+  }
+  
+  // Check for insufficient material (simplest draw: only kings remain)
+  uint8_t pieceCount = 0;
+  for (uint8_t row = 0; row < 8; row++) {
+    for (uint8_t col = 0; col < 8; col++) {
+      if (getPiece(state, row, col) != EMPTY_SQUARE) {
+        pieceCount++;
+      }
+    }
+  }
+  
+  if (pieceCount == 2) {
+    // Only two kings remain - insufficient material
+    state->result = DRAW;
+    state->phase = GAME_OVER;
+  }
 }
 
 void assignRandomPlayerColor(GameState* state) {
@@ -516,6 +578,8 @@ bool executeMove(GameState* state, uint8_t fromRow, uint8_t fromCol, uint8_t toR
     // Clear selection
     clearSelection(state);
     
+    // Note: Game-over detection happens after computer's response in executeComputerMove()
+    
     return true;
   }
 
@@ -564,36 +628,65 @@ static int16_t evaluateMove(mcumax_move move) {
 bool executeComputerMove(GameState* state) {
   if (!state) return false;
 
-  // Get all legal moves without recursion
-  const uint8_t MAX_MOVES = 80;
-  mcumax_move moves[MAX_MOVES];
-  uint32_t moveCount = mcumax_search_valid_moves(moves, MAX_MOVES);
+  Serial.println(F("executeComputerMove: START"));
+  Serial.flush();
+  
+  // Get all legal moves without recursion using global buffer (limit to 50)
+  Serial.println(F("executeComputerMove: calling mcumax_search_valid_moves"));
+  Serial.flush();
+  uint32_t moveCount = mcumax_search_valid_moves(g_tempMoveBuffer, 50);
+  
+  Serial.print(F("executeComputerMove: found "));
+  Serial.print(moveCount);
+  Serial.println(F(" moves"));
+  Serial.flush();
   
   if (moveCount == 0) {
-    return false; // No legal moves (checkmate or stalemate)
+    // No legal moves - detect result (checkmate or stalemate)
+    detectGameResult(state);
+    return false;
   }
   
   // Find best move using simple evaluation (no search tree)
-  mcumax_move bestMove = moves[0];
-  int16_t bestScore = evaluateMove(moves[0]);
+  Serial.println(F("executeComputerMove: evaluating moves"));
+  Serial.flush();
+  mcumax_move bestMove = g_tempMoveBuffer[0];
+  int16_t bestScore = evaluateMove(g_tempMoveBuffer[0]);
   
   for (uint32_t i = 1; i < moveCount; i++) {
-    int16_t score = evaluateMove(moves[i]);
+    int16_t score = evaluateMove(g_tempMoveBuffer[i]);
     if (score > bestScore) {
       bestScore = score;
-      bestMove = moves[i];
+      bestMove = g_tempMoveBuffer[i];
     }
   }
   
+  Serial.println(F("executeComputerMove: executing best move"));
+  Serial.flush();
+  
   // Execute the best move found
   if (!mcumax_play_move(bestMove)) {
+    Serial.println(F("executeComputerMove: mcumax_play_move FAILED"));
+    Serial.flush();
     return false;
   }
 
+  Serial.println(F("executeComputerMove: syncing board"));
+  Serial.flush();
+  
   // Sync board, switch player, and clear selection
   syncBoardFromEngine(state);
   state->currentPlayer = (state->currentPlayer == 0) ? 1 : 0;
   clearSelection(state);
+  
+  Serial.println(F("executeComputerMove: detecting game result"));
+  Serial.flush();
+  
+  // Check for game-over after computer move
+  detectGameResult(state);
+  
+  Serial.println(F("executeComputerMove: END"));
+  Serial.flush();
   
   return true;
 }
