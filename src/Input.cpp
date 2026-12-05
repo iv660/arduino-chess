@@ -262,6 +262,12 @@ void updateCursor(GameState* state) {
     dy = 1;   // Up
   }
   
+  // Flip directions when player is black to match visual board orientation
+  if (state->playerColor == 1) {
+    dx = -dx;
+    dy = -dy;
+  }
+  
   // No movement if both deltas are zero
   if (dx == 0 && dy == 0) {
     return;
