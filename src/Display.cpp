@@ -97,7 +97,7 @@ const uint8_t PROGMEM mask_pawn[] = {
   0x07, 0xe0, 0x0f, 0xf0, 0x1f, 0xf8, 0x1f, 0xf8, 0x1f, 0xf8, 0x1f, 0xf8, 0x1f, 0xf8, 0x00, 0x00
 };
 
-void drawPiece(uint8_t piece, uint8_t row, uint8_t col) {
+void drawPiece(const GameState* state, uint8_t piece, uint8_t row, uint8_t col) {
   // Extract piece type (bits 0-2) and color (bit 3)
   uint8_t pieceType = piece & 0x07;
 
@@ -144,9 +144,13 @@ void drawPiece(uint8_t piece, uint8_t row, uint8_t col) {
       return;  // Unknown piece type
   }
   
+  // Flip coordinates if player is black
+  uint8_t displayRow = (state->playerColor == 1) ? (7 - row) : row;
+  uint8_t displayCol = (state->playerColor == 1) ? (7 - col) : col;
+  
   // Calculate screen position
-  int16_t screenX = BOARD_OFFSET_X + col * SQUARE_SIZE + PIECE_OFFSET;
-  int16_t screenY = BOARD_OFFSET_Y + row * SQUARE_SIZE + PIECE_OFFSET;
+  int16_t screenX = BOARD_OFFSET_X + displayCol * SQUARE_SIZE + PIECE_OFFSET;
+  int16_t screenY = BOARD_OFFSET_Y + displayRow * SQUARE_SIZE + PIECE_OFFSET;
   
   // Determine piece colors
   // Bitmaps are designed for black pieces (bitmap bit 0 = black pixel)
@@ -241,9 +245,13 @@ static bool isLegalDestination(const GameState* state, uint8_t row, uint8_t col)
 }
 
 void drawSquare(const GameState* state, uint8_t row, uint8_t col, bool drawCursor) {
+  // Flip board orientation if player is black
+  uint8_t displayRow = (state->playerColor == 1) ? (7 - row) : row;
+  uint8_t displayCol = (state->playerColor == 1) ? (7 - col) : col;
+  
   // Calculate screen position
-  int16_t x = BOARD_OFFSET_X + col * SQUARE_SIZE;
-  int16_t y = BOARD_OFFSET_Y + row * SQUARE_SIZE;
+  int16_t x = BOARD_OFFSET_X + displayCol * SQUARE_SIZE;
+  int16_t y = BOARD_OFFSET_Y + displayRow * SQUARE_SIZE;
   
   // Determine square color
   bool isDark = ((col + row) % 2) == 1;
@@ -252,9 +260,9 @@ void drawSquare(const GameState* state, uint8_t row, uint8_t col, bool drawCurso
   // Draw filled rectangle for this square
   tft.fillRect(x, y, SQUARE_SIZE, SQUARE_SIZE, color);
   
-  // Draw file label if on bottom row
-  if (row == 7) {
-    char file = 'a' + col;
+  // Draw file label if on bottom row (displayed)
+  if (displayRow == 7) {
+    char file = 'a' + col;  // Use logical column, not display column
     tft.setTextSize(1);
     tft.setTextColor(ST77XX_WHITE);
     tft.setCursor(x + 1, y + 8);
@@ -271,7 +279,7 @@ void drawSquare(const GameState* state, uint8_t row, uint8_t col, bool drawCurso
   // Draw piece if present
   uint8_t piece = state->board[row][col];
   if (piece != EMPTY_SQUARE) {
-    drawPiece(piece, row, col);
+    drawPiece(state, piece, row, col);
   }
   
   // Draw selected piece border if this is the selected square
@@ -301,16 +309,20 @@ void drawBoard(const GameState* state) {
   tft.setTextSize(1);
   tft.setTextColor(ST77XX_WHITE);
   for (uint8_t row = 0; row < 8; row++) {
-    char rank = '8' - row; // Row 0 = rank 8, row 7 = rank 1
+    // Flip display position if player is black
+    uint8_t displayRow = (state->playerColor == 1) ? (7 - row) : row;
+    char rank = '8' - row; // Use logical row: row 0 = rank 8, row 7 = rank 1
     int16_t x = BOARD_OFFSET_X + 8 * SQUARE_SIZE + 2;   // Right of board
-    int16_t y = BOARD_OFFSET_Y + row * SQUARE_SIZE + 4; // Vertically centered
+    int16_t y = BOARD_OFFSET_Y + displayRow * SQUARE_SIZE + 4; // Vertically centered
     tft.setCursor(x, y);
     tft.print(rank);
   }
   
-  // Draw cursor highlight
-  int16_t cursorX = BOARD_OFFSET_X + state->cursorCol * SQUARE_SIZE;
-  int16_t cursorY = BOARD_OFFSET_Y + state->cursorRow * SQUARE_SIZE;
+  // Draw cursor highlight (coordinates already flipped by drawSquare)
+  uint8_t displayCursorRow = (state->playerColor == 1) ? (7 - state->cursorRow) : state->cursorRow;
+  uint8_t displayCursorCol = (state->playerColor == 1) ? (7 - state->cursorCol) : state->cursorCol;
+  int16_t cursorX = BOARD_OFFSET_X + displayCursorCol * SQUARE_SIZE;
+  int16_t cursorY = BOARD_OFFSET_Y + displayCursorRow * SQUARE_SIZE;
   
   // Draw double-line yellow border for visibility
   tft.drawRect(cursorX, cursorY, SQUARE_SIZE, SQUARE_SIZE, ST77XX_YELLOW);

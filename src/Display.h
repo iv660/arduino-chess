@@ -21,7 +21,7 @@ void drawBoard(const GameState* state);
 void drawSquare(const GameState* state, uint8_t row, uint8_t col, bool drawCursor);
 
 // Draw a single piece at the specified board position
-void drawPiece(uint8_t piece, uint8_t row, uint8_t col);
+void drawPiece(const GameState* state, uint8_t piece, uint8_t row, uint8_t col);
 
 // Draw the current turn indicator text at screen top
 void drawTurnIndicator(const GameState* state);

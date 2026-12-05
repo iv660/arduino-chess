@@ -72,6 +72,14 @@ void setup() {
   drawTurnIndicator(&gameState);
   Serial.println(F("Turn indicator shown"));
   
+  // If player is black (computer is white), computer moves first
+  if (gameState.playerColor == 1) {
+    Serial.println(F("Player is black - computer moves first"));
+    executeComputerTurn(&gameState);
+    drawBoard(&gameState);
+    drawTurnIndicator(&gameState);
+  }
+  
   Serial.println(F("\nDisplay ready"));
 }
 
@@ -106,8 +114,8 @@ void loop() {
           drawBoard(&gameState);
           drawTurnIndicator(&gameState);
 
-          // Check if it's the computer's turn (assume player is white, computer is black)
-          if (gameState.currentPlayer == 1) {
+          // Check if it's the computer's turn (computer plays opposite color)
+          if (gameState.currentPlayer != gameState.playerColor) {
             executeComputerTurn(&gameState);
             // Redraw board and turn indicator after computer move
             drawBoard(&gameState);

@@ -355,8 +355,26 @@ static uint8_t updatedCastlingRights(const GameState* state, uint8_t movingPiece
   return castlingRights;
 }
 
+void assignRandomPlayerColor(GameState* state) {
+  if (!state) return;
+  
+#ifndef UNIT_TEST
+  // Use floating analog pin A2 for random seed on hardware
+  randomSeed(analogRead(A2));
+  state->playerColor = random(2);  // 0 or 1
+#else
+  // For tests, use a simple pseudo-random based on time
+  static uint32_t seed = 123456789;
+  seed = seed * 1103515245 + 12345;
+  state->playerColor = (seed / 65536) % 2;
+#endif
+}
+
 void initGameState(GameState* state) {
   if (!state) return;
+
+  // Assign random color to human player
+  assignRandomPlayerColor(state);
 
   // Initialize mcu-max engine
   mcumax_init();
@@ -383,6 +401,7 @@ void initGameState(GameState* state) {
 }
 
 void resetGameState(GameState* state) {
+  // Reset reassigns random color
   initGameState(state);
 }
 
@@ -443,7 +462,8 @@ void selectPieceAt(GameState* state, uint8_t row, uint8_t col) {
   // Check if square is empty
   if (piece == EMPTY_SQUARE) return;
   
-  if (!isOwnedByPlayer(piece, state->currentPlayer)) {
+  // Player can only select pieces of their assigned color
+  if (!isOwnedByPlayer(piece, state->playerColor)) {
     return;  // Wrong player's piece
   }
 

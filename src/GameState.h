@@ -55,6 +55,7 @@ constexpr uint8_t MAX_LEGAL_MOVES = 32;
 struct GameState {
   uint8_t board[8][8];              // Piece positions (64 bytes)
   uint8_t currentPlayer;            // 0=White, 1=Black
+  uint8_t playerColor;              // Human player color: 0=White, 1=Black
   uint8_t cursorRow;                // UI cursor row (0-7)
   uint8_t cursorCol;                // UI cursor column (0-7)
   uint8_t selectedRow;              // Selected piece row (255 = NO_SELECTION)
@@ -70,6 +71,7 @@ struct GameState {
 // Function declarations
 void initGameState(GameState* state);
 void resetGameState(GameState* state);
+void assignRandomPlayerColor(GameState* state);
 void syncBoardFromEngine(GameState* state);
 uint8_t getPiece(const GameState* state, uint8_t row, uint8_t col);
 bool isValidSquare(uint8_t row, uint8_t col);

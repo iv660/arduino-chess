@@ -351,6 +351,34 @@ void test_constants(void) {
     TEST_ASSERT_EQUAL_UINT8(32, MAX_LEGAL_MOVES);
 }
 
+void test_random_color_assignment(void) {
+    GameState state;
+    
+    // Assign random color multiple times and verify it's 0 or 1
+    for (uint8_t i = 0; i < 10; i++) {
+        assignRandomPlayerColor(&state);
+        TEST_ASSERT_TRUE(state.playerColor == 0 || state.playerColor == 1);
+    }
+}
+
+void test_reset_reassigns_color(void) {
+    GameState state;
+    
+    // Initialize and record color
+    initGameState(&state);
+    uint8_t firstColor = state.playerColor;
+    TEST_ASSERT_TRUE(firstColor == 0 || firstColor == 1);
+    
+    // Reset should reassign color (may be same or different)
+    resetGameState(&state);
+    uint8_t secondColor = state.playerColor;
+    TEST_ASSERT_TRUE(secondColor == 0 || secondColor == 1);
+    
+    // Both colors should be valid
+    TEST_ASSERT_TRUE(firstColor == 0 || firstColor == 1);
+    TEST_ASSERT_TRUE(secondColor == 0 || secondColor == 1);
+}
+
 int main(int argc, char **argv) {
     UNITY_BEGIN();
     
@@ -373,6 +401,8 @@ int main(int argc, char **argv) {
     RUN_TEST(test_rook_execution_clears_matching_castling_right);
     RUN_TEST(test_computer_move_after_b3);
     RUN_TEST(test_constants);
+    RUN_TEST(test_random_color_assignment);
+    RUN_TEST(test_reset_reassigns_color);
     
     return UNITY_END();
 }
