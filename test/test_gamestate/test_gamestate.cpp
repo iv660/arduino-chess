@@ -436,6 +436,54 @@ void test_game_continues_with_moves(void) {
     TEST_ASSERT_EQUAL_UINT8(IN_PROGRESS, testState.result);
 }
 
+void test_bitfield_values(void) {
+    // Test that bitfield-candidate fields can store and retrieve all required values
+    // This test is written against the CURRENT uint8_t implementation
+    // After converting to bitfields, this SAME test must still pass unchanged
+    
+    initGameState(&testState);
+    
+    // Test currentPlayer values (needs 1 bit: 0=White, 1=Black)
+    testState.currentPlayer = 0;  // White
+    TEST_ASSERT_EQUAL_UINT8(0, testState.currentPlayer);
+    testState.currentPlayer = 1;  // Black
+    TEST_ASSERT_EQUAL_UINT8(1, testState.currentPlayer);
+    
+    // Test playerColor values (needs 1 bit: 0=White, 1=Black)
+    testState.playerColor = 0;  // White
+    TEST_ASSERT_EQUAL_UINT8(0, testState.playerColor);
+    testState.playerColor = 1;  // Black
+    TEST_ASSERT_EQUAL_UINT8(1, testState.playerColor);
+    
+    // Test phase values (needs 2 bits: 0-2)
+    testState.phase = PLAYER_MOVE;
+    TEST_ASSERT_EQUAL(PLAYER_MOVE, testState.phase);
+    testState.phase = COMPUTER_THINKING;
+    TEST_ASSERT_EQUAL(COMPUTER_THINKING, testState.phase);
+    testState.phase = GAME_OVER;
+    TEST_ASSERT_EQUAL(GAME_OVER, testState.phase);
+    
+    // Test result values (needs 2 bits: 0-3)
+    testState.result = IN_PROGRESS;
+    TEST_ASSERT_EQUAL(IN_PROGRESS, testState.result);
+    testState.result = WHITE_WINS;
+    TEST_ASSERT_EQUAL(WHITE_WINS, testState.result);
+    testState.result = BLACK_WINS;
+    TEST_ASSERT_EQUAL(BLACK_WINS, testState.result);
+    testState.result = DRAW;
+    TEST_ASSERT_EQUAL(DRAW, testState.result);
+    
+    // Test field independence - ensure no cross-contamination
+    testState.currentPlayer = 1;  // Black
+    testState.playerColor = 0;    // White
+    testState.phase = COMPUTER_THINKING;
+    testState.result = WHITE_WINS;
+    TEST_ASSERT_EQUAL_UINT8(1, testState.currentPlayer);
+    TEST_ASSERT_EQUAL_UINT8(0, testState.playerColor);
+    TEST_ASSERT_EQUAL(COMPUTER_THINKING, testState.phase);
+    TEST_ASSERT_EQUAL(WHITE_WINS, testState.result);
+}
+
 void test_computer_sets_result_when_mated(void) {
     // Black (computer) is in checkmate
     mcumax_set_fen_position("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3");
@@ -484,6 +532,8 @@ int main(int argc, char **argv) {
     RUN_TEST(test_stalemate_detection);
     RUN_TEST(test_insufficient_material_draw);
     RUN_TEST(test_game_continues_with_moves);
+    RUN_TEST(test_bitfield_values);
+    RUN_TEST(test_computer_sets_result_when_mated);
     
     return UNITY_END();
 }

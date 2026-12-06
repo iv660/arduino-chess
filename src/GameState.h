@@ -54,18 +54,24 @@ constexpr uint8_t MAX_LEGAL_MOVES = 32;
  */
 struct GameState {
   uint8_t board[8][8];              // Piece positions (64 bytes)
-  uint8_t currentPlayer;            // 0=White, 1=Black
-  uint8_t playerColor;              // Human player color: 0=White, 1=Black
+  
+  // Bit-packed fields (6 bits total = 1 byte instead of 4 bytes)
+  uint8_t currentPlayer : 1;        // 0=White, 1=Black
+  uint8_t playerColor : 1;          // Human player color: 0=White, 1=Black
+  uint8_t phase : 2;                // GamePhase: 0-2 (PLAYER_MOVE, COMPUTER_THINKING, GAME_OVER)
+  uint8_t result : 2;               // GameResult: 0-3 (IN_PROGRESS, WHITE_WINS, BLACK_WINS, DRAW)
+  uint8_t _reserved : 2;            // Reserved for future use
+  
   uint8_t cursorRow;                // UI cursor row (0-7)
   uint8_t cursorCol;                // UI cursor column (0-7)
   uint8_t selectedRow;              // Selected piece row (255 = NO_SELECTION)
   uint8_t selectedCol;              // Selected piece column (255 = NO_SELECTION)
   uint8_t legalMoves[MAX_LEGAL_MOVES][2];  // Legal destination squares (64 bytes)
   uint8_t legalMoveCount;           // Number of legal moves available
-  GamePhase phase;                  // Current game phase
-  GameResult result;                // Game outcome
   uint8_t castlingRights;           // Bitfield: bit 0=WK, 1=WQ, 2=BK, 3=BQ
   uint8_t enPassantTarget;          // Square index or NO_EN_PASSANT
+  
+  // Memory saving: 4 bytes (currentPlayer, playerColor, phase, result) → 1 byte packed = 3 bytes saved
 };
 
 // Function declarations
