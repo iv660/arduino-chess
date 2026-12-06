@@ -36,11 +36,45 @@ This feature uses step-by-step review per `workflow.stepReview: "step"` in confi
 1. Make the change
 2. Build and verify tests pass: `pio run -e nanoatmega328 && pio test -e native`
 3. Record RAM usage delta
-4. **STOP - present results and checkpoint commit for user approval before continuing to next step**
+4. **For steps with code changes: Upload firmware to device (`pio run --target upload`) and verify with control game**
+5. **STOP - present results, control game snippet, and checkpoint commit for user approval before continuing to next step**
 
 **TDD workflow mandatory:** Write regression test BEFORE each optimization, verify passes on current code, apply optimization, verify same test still passes without test logic changes.
 
 **Each step requires explicit user approval and checkpoint commit before proceeding to the next step.**
+
+## Control game for hardware verification
+
+After each step that modifies code, upload firmware and play this control game to verify correctness:
+
+```
+Control Game Protocol (20 moves, mate in 20):
+
+1. e4      d5
+2. Nc3     dxe4
+3. Nxe4    Qxd2+
+4. Bxd2    e5
+5. Nf3     a6
+6. Bc4     b6
+7. O-O     c6
+8. Nxe5    f6
+9. Ng4     Bxg4
+10. Qxg4   g6
+11. Bxg8   Rxg8
+12. Qe6+   Kd8
+13. Qxg8+  h6
+14. Qxf8+  Kd7
+15. Nxf6+  Kc7
+16. Bf4+   Kb7
+17. Qe7    Nd7
+18. Rad1   a5
+19. Rxd7+  Kc8
+20. Rd8#
+
+Expected: Checkmate detected on move 20, White wins.
+```
+
+This game exercises: piece movement, captures, special moves (castling, en passant potential), check/checkmate detection, and game result logic.
 
 ## Build steps
 
@@ -102,13 +136,13 @@ struct GameState {
 - Legal move buffer reduction: potential 8 bytes (if 32→28)
 - g_tempMoveBuffer reduction: potential 20 bytes (if 50→40)
 
-- [ ] **2. Optimize GameState bit packing** - **First:** Add targeted test `test_bitfield_values` to verify bitfield behavior on current code (currentPlayer/playerColor 0/1, phase 0-2, result 0-3). **Verify test passes on current code.** **Then:** Convert boolean-like fields to bitfields: pack currentPlayer, playerColor (1 bit each), pack phase (2 bits), result (2 bits), keep castlingRights as uint8_t (already bit-packed), document size reduction in struct comment. **Verify same test still passes after optimization without test logic changes.** **Done when:** test_bitfield_values added and passes on original code, GameState.h updated with bitfields, same test still passes unchanged, test_gamestate_size passes, build shows measurable RAM reduction, all 26 tests pass.
+- [ ] **2. Optimize GameState bit packing** - **First:** Add targeted test `test_bitfield_values` to verify bitfield behavior on current code (currentPlayer/playerColor 0/1, phase 0-2, result 0-3). **Verify test passes on current code.** **Then:** Convert boolean-like fields to bitfields: pack currentPlayer, playerColor (1 bit each), pack phase (2 bits), result (2 bits), keep castlingRights as uint8_t (already bit-packed), document size reduction in struct comment. **Verify same test still passes after optimization without test logic changes.** **Done when:** test_bitfield_values added and passes on original code, GameState.h updated with bitfields, same test still passes unchanged, test_gamestate_size passes, build shows measurable RAM reduction, all 26 tests pass, **firmware uploaded to device and control game verified**.
 
-- [ ] **3. Reduce legal move buffer if safe** - **First:** Analyze test cases for actual legal move counts. **If considering buffer reduction:** Add test `test_legal_moves_capacity` for position with 25+ legal moves (e.g., queen in center of empty board). **Verify test passes on current MAX_LEGAL_MOVES=32.** **Then:** Adjust MAX_LEGAL_MOVES based on evidence (e.g., to 28 if safe). **Verify same test still passes after reduction without test logic changes.** **Done when:** Evidence gathered, test added if buffer will be reduced and passes on current code, MAX_LEGAL_MOVES adjusted or decision documented to keep 32, same test still passes unchanged if added, all tests pass, build verifies.
+- [ ] **3. Reduce legal move buffer if safe** - **First:** Analyze test cases for actual legal move counts. **If considering buffer reduction:** Add test `test_legal_moves_capacity` for position with 25+ legal moves (e.g., queen in center of empty board). **Verify test passes on current MAX_LEGAL_MOVES=32.** **Then:** Adjust MAX_LEGAL_MOVES based on evidence (e.g., to 28 if safe). **Verify same test still passes after reduction without test logic changes.** **Done when:** Evidence gathered, test added if buffer will be reduced and passes on current code, MAX_LEGAL_MOVES adjusted or decision documented to keep 32, same test still passes unchanged if added, all tests pass, build verifies, **if code changed: firmware uploaded and control game verified**.
 
-- [ ] **4. Optimize g_tempMoveBuffer size** - **First:** Add test `test_move_buffer_capacity` that exercises computer move generation in positions with high move counts (starting position: 20 moves, complex mid-game: 30+ moves). **Verify test passes on current g_tempMoveBuffer[50].** **Then:** Reduce g_tempMoveBuffer size (e.g., to 40) based on evidence. **Verify same test still passes after reduction without test logic changes.** **Done when:** test_move_buffer_capacity added and passes on original buffer size, g_tempMoveBuffer reduced, same test still passes unchanged, GameState.cpp comment updated, all tests pass.
+- [ ] **4. Optimize g_tempMoveBuffer size** - **First:** Add test `test_move_buffer_capacity` that exercises computer move generation in positions with high move counts (starting position: 20 moves, complex mid-game: 30+ moves). **Verify test passes on current g_tempMoveBuffer[50].** **Then:** Reduce g_tempMoveBuffer size (e.g., to 40) based on evidence. **Verify same test still passes after reduction without test logic changes.** **Done when:** test_move_buffer_capacity added and passes on original buffer size, g_tempMoveBuffer reduced, same test still passes unchanged, GameState.cpp comment updated, all tests pass, **firmware uploaded to device and control game verified**.
 
-- [ ] **5. Final measurement and documentation** - Build final metrics and update documentation: measure final RAM usage, calculate total RAM saved, update project-overview.md memory constraints section, update GameState struct documentation with actual sizeof(). **Done when:** Build shows RAM reduction, project-overview.md updated with new baseline, all tests pass (26-28 depending on added tests), Verify command succeeds.
+- [ ] **5. Final measurement and documentation** - Build final metrics and update documentation: measure final RAM usage, calculate total RAM saved, update project-overview.md memory constraints section, update GameState struct documentation with actual sizeof(). **Done when:** Build shows RAM reduction, project-overview.md updated with new baseline, all tests pass (26-28 depending on added tests), Verify command succeeds. **No code changes in this step - documentation only.**
 
 ## Files / areas
 
