@@ -29,7 +29,7 @@ user confirmation.
 - [x] 5. **Joystick input and cursor navigation** - Poll analog joystick, map to board coordinates, move cursor with diagonal support, highlight selected square, handle edge boundaries _(no new feature branch)_
 - [x] 6. **Move selection with legal-move filtering** - Select piece with joystick button, query chess engine for legal moves, restrict cursor to legal destination squares, execute move on second button press _(no new feature branch)_
 - [x] 7. **Computer move integration** - Trigger AI move calculation after player move, display thinking indicator, execute computer move, update board and display _(no new feature branch)_
-- [ ] 8. **Game flow and lifecycle** - Random color assignment at startup, detect checkmate/stalemate/draw, display game result, handle Start button for new game _(no new feature branch)_
+- [x] 8. **Game flow and lifecycle** - Random color assignment at startup, detect checkmate/stalemate/draw, display game result, handle Start button for new game _(no new feature branch)_
 - [ ] 9. **Memory optimization pass** - Profile RAM usage at runtime, optimize GameState size, reduce display buffer if needed, apply geometric piece fallback if bitmap memory critical _(no new feature branch)_
 - [ ] 10. **Hardware testing and polish** - End-to-end testing on XC Slim Pad hardware, verify joystick responsiveness, tune AI thinking time, fix display flicker if present _(no new feature branch)_
 - [ ] 11. **AI strength improvement** - Extract move selection into strategy interface, test iterative deepening with node limits, add opening book for first 6-8 moves, implement simple endgame patterns; target 600-700 Elo without stack overflow _(no new feature branch)_
