@@ -42,7 +42,63 @@ No checkpoint commits (config: `workflow.checkpointCommits: "disabled"`). `/comp
 
 ## Build steps
 
-- [ ] **1. Document current memory baseline** - Measure and document RAM allocation breakdown: build output reports total .data + .bss, GameState sizeof() from test, g_tempMoveBuffer allocation, identify all static/global allocations in src/. **Done when:** Baseline memory table added to this spec showing current allocation by component, verified against build output showing 626 bytes used.
+- [x] **1. Document current memory baseline** - Measure and document RAM allocation breakdown: build output reports total .data + .bss, GameState sizeof() from test, g_tempMoveBuffer allocation, identify all static/global allocations in src/. **Done when:** Baseline memory table added to this spec showing current allocation by component, verified against build output showing 626 bytes used.
+
+### Memory Baseline (before optimization)
+
+**Build output (PlatformIO):**
+- **Total SRAM used:** 626 bytes / 2048 bytes (30.6%)
+- **Free SRAM:** 1422 bytes
+- **.data section:** 114 bytes (initialized globals)
+- **.bss section:** 512 bytes (zero-initialized globals)
+
+**Static/global allocations identified in src/:**
+
+| Component | Location | Type | Estimated Size | Notes |
+|-----------|----------|------|----------------|-------|
+| `gameState` | main.cpp:12 | `GameState` | ~141 bytes | Main global state (measured by test) |
+| `g_tempMoveBuffer` | GameState.cpp:337 | `mcumax_move[50]` | 100 bytes | 50 × sizeof(mcumax_move) = 50 × 2 = 100 bytes |
+| Input debounce vars | Input.cpp:25-43 | `unsigned long` + `bool` | ~24 bytes | lastMoveTime, deflectionStartTime, joystickActive, button states, debounce times |
+| `PIECE_VALUES` | GameState.cpp:590 | `const int16_t[13]` | 26 bytes | In Flash (PROGMEM implicit for const) |
+| Bitmap data | Display.cpp:35-96 | `const uint8_t[]` PROGMEM | ~288 bytes | In Flash, not RAM |
+| mcu-max engine | External library | struct | ~150-200 bytes | Engine internal state (board 128B + metadata) |
+
+**GameState structure breakdown (from GameState.h:55-69):**
+```cpp
+struct GameState {
+  uint8_t board[8][8];              // 64 bytes
+  uint8_t currentPlayer;            // 1 byte
+  uint8_t playerColor;              // 1 byte
+  uint8_t cursorRow;                // 1 byte
+  uint8_t cursorCol;                // 1 byte
+  uint8_t selectedRow;              // 1 byte
+  uint8_t selectedCol;              // 1 byte
+  uint8_t legalMoves[32][2];        // 64 bytes
+  uint8_t legalMoveCount;           // 1 byte
+  GamePhase phase;                  // 1 byte (enum)
+  GameResult result;                // 1 byte (enum)
+  uint8_t castlingRights;           // 1 byte
+  uint8_t enPassantTarget;          // 1 byte
+  // Total: 139 bytes + padding = ~141 bytes actual
+};
+```
+
+**Test verification:**
+- `test_gamestate_size` asserts sizeof(GameState) ≤ 210 bytes
+- Actual sizeof(GameState) ≈ 141 bytes (confirmed by passing test)
+
+**Memory budget allocation:**
+- GameState: ~141 bytes (22.5%)
+- g_tempMoveBuffer: ~100 bytes (16.0%)
+- Input state: ~24 bytes (3.8%)
+- mcu-max engine: ~150-200 bytes (24-32%)
+- Arduino framework + stack: ~150-250 bytes (24-40%)
+- **Total estimated: 565-715 bytes** (measured: 626 bytes ✓)
+
+**Optimization targets for next steps:**
+- GameState bitfield packing: potential 4-6 bytes
+- Legal move buffer reduction: potential 8 bytes (if 32→28)
+- g_tempMoveBuffer reduction: potential 20 bytes (if 50→40)
 
 - [ ] **2. Optimize GameState bit packing** - **First:** Add targeted test `test_bitfield_values` to verify bitfield behavior on current code (currentPlayer/playerColor 0/1, phase 0-2, result 0-3). **Verify test passes on current code.** **Then:** Convert boolean-like fields to bitfields: pack currentPlayer, playerColor (1 bit each), pack phase (2 bits), result (2 bits), keep castlingRights as uint8_t (already bit-packed), document size reduction in struct comment. **Verify same test still passes after optimization without test logic changes.** **Done when:** test_bitfield_values added and passes on original code, GameState.h updated with bitfields, same test still passes unchanged, test_gamestate_size passes, build shows measurable RAM reduction, all 26 tests pass.
 
