@@ -33,11 +33,11 @@ Each step includes implementation, focused unit tests for logic, build verificat
 - [x] 1. Add Start button pin definition, input handling, and startup screen
 - [x] 2. Implement random color assignment at startup
 - [x] 3. Add board orientation flip based on player color
-- [ ] 4. Implement checkmate and stalemate detection
-- [ ] 5. Add game-over result display
-- [ ] 6. Integrate Start button for new game
-- [ ] 7. Update executeComputerMove() to set game result
-- [ ] 8. Build, verify, and hardware test full game lifecycle
+- [x] 4. Implement checkmate and stalemate detection
+- [x] 5. Add game-over result display
+- [x] 6. Integrate Start button for new game
+- [x] 7. Update executeComputerMove() to set game result
+- [x] 8. Build, verify, and hardware test full game lifecycle
 
 ### 1. Add Start button pin definition, input handling, and startup screen
 
