@@ -36,9 +36,11 @@ This feature uses step-by-step review per `workflow.stepReview: "step"` in confi
 1. Make the change
 2. Build and verify tests pass: `pio run -e nanoatmega328 && pio test -e native`
 3. Record RAM usage delta
-4. Present for review before continuing
+4. **STOP - present results and checkpoint commit for user approval before continuing to next step**
 
-No checkpoint commits (config: `workflow.checkpointCommits: "disabled"`). `/complete` creates the final feature commit.
+**TDD workflow mandatory:** Write regression test BEFORE each optimization, verify passes on current code, apply optimization, verify same test still passes without test logic changes.
+
+**Each step requires explicit user approval and checkpoint commit before proceeding to the next step.**
 
 ## Build steps
 
