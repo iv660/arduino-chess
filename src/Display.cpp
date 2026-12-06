@@ -191,8 +191,6 @@ void drawPiece(const GameState* state, uint8_t piece, uint8_t row, uint8_t col) 
 }
 
 void initDisplay() {
-  Serial.print(F("Initializing ST7735 display... "));
-  
   // Initialize TFT with INITR_BLACKTAB (common for 1.8" 128x160 displays)
   tft.initR(INITR_BLACKTAB);
   
@@ -202,8 +200,6 @@ void initDisplay() {
   
   // Clear screen to black
   tft.fillScreen(ST77XX_BLACK);
-  
-  Serial.println(F("Display OK"));
 }
 
 void drawStartupScreen() {

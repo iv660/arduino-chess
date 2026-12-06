@@ -628,18 +628,8 @@ static int16_t evaluateMove(mcumax_move move) {
 bool executeComputerMove(GameState* state) {
   if (!state) return false;
 
-  Serial.println(F("executeComputerMove: START"));
-  Serial.flush();
-  
   // Get all legal moves without recursion using global buffer (limit to 50)
-  Serial.println(F("executeComputerMove: calling mcumax_search_valid_moves"));
-  Serial.flush();
   uint32_t moveCount = mcumax_search_valid_moves(g_tempMoveBuffer, 50);
-  
-  Serial.print(F("executeComputerMove: found "));
-  Serial.print(moveCount);
-  Serial.println(F(" moves"));
-  Serial.flush();
   
   if (moveCount == 0) {
     // No legal moves - detect result (checkmate or stalemate)
@@ -648,8 +638,6 @@ bool executeComputerMove(GameState* state) {
   }
   
   // Find best move using simple evaluation (no search tree)
-  Serial.println(F("executeComputerMove: evaluating moves"));
-  Serial.flush();
   mcumax_move bestMove = g_tempMoveBuffer[0];
   int16_t bestScore = evaluateMove(g_tempMoveBuffer[0]);
   
@@ -661,32 +649,18 @@ bool executeComputerMove(GameState* state) {
     }
   }
   
-  Serial.println(F("executeComputerMove: executing best move"));
-  Serial.flush();
-  
   // Execute the best move found
   if (!mcumax_play_move(bestMove)) {
-    Serial.println(F("executeComputerMove: mcumax_play_move FAILED"));
-    Serial.flush();
     return false;
   }
 
-  Serial.println(F("executeComputerMove: syncing board"));
-  Serial.flush();
-  
   // Sync board, switch player, and clear selection
   syncBoardFromEngine(state);
   state->currentPlayer = (state->currentPlayer == 0) ? 1 : 0;
   clearSelection(state);
   
-  Serial.println(F("executeComputerMove: detecting game result"));
-  Serial.flush();
-  
   // Check for game-over after computer move
   detectGameResult(state);
-  
-  Serial.println(F("executeComputerMove: END"));
-  Serial.flush();
   
   return true;
 }
